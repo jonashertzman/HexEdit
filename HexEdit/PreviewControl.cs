@@ -221,27 +221,20 @@ public class PreviewControl : Control
 					double next = 0;
 					foreach (Chunk c in previewChunks)
 					{
-						FormattedText previewText = new(c.PreviewString, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, FontSize, AppSettings.TextForeground, new NumberSubstitution(), TextFormattingMode.Display, dpiScale);
+						var (text, isMarker) = c.Preview;
+						Brush foreground = c == selectedChunk ? AppSettings.SelectedChunkForeground : AppSettings.TextForeground;
+						FormattedText previewText = new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, FontSize, foreground, new NumberSubstitution(), TextFormattingMode.Display, dpiScale);
 
-						if (c.PreviewString.Length > 0)
+						double padding = isMarker ? textMargin / 2 : 0;
+						double width = previewText.WidthIncludingTrailingWhitespace + 2 * padding;
+						if (isMarker)
 						{
-							Geometry x = previewText.BuildHighlightGeometry(new Point(next, chunkPen.Thickness));
-
-							if (c != selectedChunk)
-							{
-								drawingContext.DrawText(previewText, x.Bounds.Location);
-							}
-							else
-							{
-								//drawingContext.DrawRectangle(Brushes.Yellow, null, x.Bounds);
-
-								FormattedText highlightText = new(c.PreviewString, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, FontSize, AppSettings.SelectedChunkForeground, new NumberSubstitution(), TextFormattingMode.Display, dpiScale);
-
-								drawingContext.DrawText(highlightText, x.Bounds.Location);
-							}
-
-							next += x.Bounds.Width;
+							Rect bounds = new(next, chunkPen.Thickness, width, characterHeight);
+							drawingContext.DrawRoundedRectangle(AppSettings.HighlightBackground, null, bounds, 2, 2);
 						}
+
+						drawingContext.DrawText(previewText, new Point(next + padding, chunkPen.Thickness));
+						next += width + padding;
 					}
 				}
 				drawingContext.Pop();
