@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Text;
 
 namespace HexEdit;
 
@@ -103,37 +104,30 @@ public class Chunk : INotifyPropertyChanged
 		}
 	}
 
-	public string PreviewString
+	public string PreviewString => Preview.Text;
+
+	internal (string Text, bool IsMarker) Preview
 	{
 		get
 		{
-			switch (Type)
+			if (Type is ChunkType.Utf8Bom or ChunkType.Utf16leBom or ChunkType.Utf16beBom
+				or ChunkType.Utf32leBom or ChunkType.Utf32beBom)
 			{
-				case ChunkType.Utf8Bom:
-				case ChunkType.Utf16leBom:
-				case ChunkType.Utf16beBom:
-				case ChunkType.Utf32leBom:
-				case ChunkType.Utf32beBom:
-					return "[BOM]";
-
-				case ChunkType.Utf8Character:
-				case ChunkType.Utf16leCharacter:
-				case ChunkType.Utf16beCharacter:
-				case ChunkType.Utf32leCharacter:
-				case ChunkType.Utf32beCharacter:
-					if (UnicodeCharacter == 13)
-						return "[CR]";
-					if (UnicodeCharacter == 10)
-						return "[LF]";
-					if (UnicodeCharacter != -1)
-						return char.ConvertFromUtf32(UnicodeCharacter);
-					return "[UNKNOWN]";
-
-
-				default:
-					return "[UNKNOWN]";
-
+				return ("BOM", true);
 			}
+
+			if (!Rune.TryCreate(UnicodeCharacter, out Rune rune))
+				return ("[UNKNOWN]", false);
+
+			return UnicodeCharacter switch
+			{
+				'\r' => ("CR", true),
+				'\n' => ("LF", true),
+				'\t' => ("TAB", true),
+				' ' => ("SP", true),
+				_ when Rune.IsWhiteSpace(rune) => ($"U+{UnicodeCharacter:X4}", true),
+				_ => (rune.ToString(), false),
+			};
 		}
 	}
 
