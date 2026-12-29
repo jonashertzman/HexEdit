@@ -28,6 +28,7 @@ public class PreviewControl : Control
 	private readonly Stopwatch stopwatch = new();
 
 	private readonly Dictionary<int, List<Chunk>> rowChunks = [];
+	private readonly List<(Rect Bounds, Chunk Chunk)> previewBounds = [];
 
 	Chunk selectedChunk = null;
 
@@ -60,6 +61,7 @@ public class PreviewControl : Control
 		// Fill background
 		drawingContext.DrawRectangle(AppSettings.TextBackground, null, new Rect(0, 0, this.ActualWidth, this.ActualHeight));
 
+		previewBounds.Clear();
 		if (Bytes.Count == 0)
 			return;
 
@@ -216,7 +218,8 @@ public class PreviewControl : Control
 				drawingContext.Pop(); // Byte area clip
 
 				// Draw preview
-				drawingContext.PushTransform(new TranslateTransform(BytesPerRow * byteWidth + 20 + rowOffsetWidth, 0));
+				double previewLeft = BytesPerRow * byteWidth + 20 + rowOffsetWidth;
+				drawingContext.PushTransform(new TranslateTransform(previewLeft, 0));
 				{
 					double next = 0;
 					foreach (Chunk c in previewChunks)
@@ -227,6 +230,7 @@ public class PreviewControl : Control
 
 						double padding = isMarker ? textMargin / 2 : 0;
 						double width = previewText.WidthIncludingTrailingWhitespace + 2 * padding;
+						previewBounds.Add((new Rect(previewLeft + next, lineHeight * i, width, lineHeight), c));
 						if (isMarker)
 						{
 							Rect bounds = new(next, chunkPen.Thickness, width, characterHeight);
@@ -446,6 +450,13 @@ public class PreviewControl : Control
 
 	private Chunk PointToChunk(Point currentMousePosition)
 	{
+		foreach (var (bounds, chunk) in previewBounds)
+		{
+			if (currentMousePosition.X >= bounds.Left && currentMousePosition.X < bounds.Right &&
+				currentMousePosition.Y >= bounds.Top && currentMousePosition.Y < bounds.Bottom)
+				return chunk;
+		}
+
 		int line = (int)(currentMousePosition.Y / lineHeight) + VerticalOffset;
 		int column = (int)((currentMousePosition.X - offsetMargin + HorizontalOffset) / byteWidth);
 
