@@ -2,9 +2,9 @@
 
 public class ChunkEventArgs : EventArgs
 {
-	public Chunk SelectedItem { get; }
+	public Chunk[] SelectedItem { get; }
 
-	public ChunkEventArgs(Chunk fileItem)
+	public ChunkEventArgs(Chunk[] fileItem)
 	{
 		SelectedItem = fileItem;
 	}

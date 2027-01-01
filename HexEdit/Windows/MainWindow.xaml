@@ -190,7 +190,7 @@
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition />
 				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="200" />
+				<ColumnDefinition Width="250" />
 			</Grid.ColumnDefinitions>
 
 			<Border Grid.Column="0" BorderThickness="0,1,1,1">

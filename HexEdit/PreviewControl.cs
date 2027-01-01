@@ -28,8 +28,9 @@ public class PreviewControl : Control
 	private readonly Stopwatch stopwatch = new();
 
 	private readonly Dictionary<int, List<Chunk>> rowChunks = [];
+	private readonly List<(Rect Bounds, Chunk Chunk)> previewBounds = [];
 
-	Chunk selectedChunk = null;
+	Chunk[] selectedChunk = null;
 
 	#endregion
 
@@ -60,6 +61,7 @@ public class PreviewControl : Control
 		// Fill background
 		drawingContext.DrawRectangle(AppSettings.TextBackground, null, new Rect(0, 0, this.ActualWidth, this.ActualHeight));
 
+		previewBounds.Clear();
 		if (Bytes.Count == 0)
 			return;
 
@@ -193,7 +195,7 @@ public class PreviewControl : Control
 								if (c.Type == ChunkType.None)
 									continue;
 
-								Pen pen = c == selectedChunk ? chunkPen2 : chunkPen;
+								Pen pen = selectedChunk.Contains(c) ? chunkPen2 : chunkPen;
 
 								if (!(c.End < rowByteOffset || c.Start > rowByteOffset + BytesPerRow - 1))
 								{
@@ -216,17 +218,29 @@ public class PreviewControl : Control
 				drawingContext.Pop(); // Byte area clip
 
 				// Draw preview
-				drawingContext.PushTransform(new TranslateTransform(BytesPerRow * byteWidth + 20 + rowOffsetWidth, 0));
+				double previewLeft = BytesPerRow * byteWidth + 20 + rowOffsetWidth;
+				drawingContext.PushTransform(new TranslateTransform(previewLeft, 0));
 				{
 					double next = 0;
 					foreach (Chunk c in previewChunks)
 					{
+
 						var (text, isMarker) = c.Preview;
-						Brush foreground = c == selectedChunk ? AppSettings.SelectedChunkForeground : AppSettings.TextForeground;
+						Brush foreground = selectedChunk.Contains(c) ? AppSettings.SelectedChunkForeground : AppSettings.TextForeground;
 						FormattedText previewText = new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, FontSize, foreground, new NumberSubstitution(), TextFormattingMode.Display, dpiScale);
 
 						double padding = isMarker ? textMargin / 2 : 0;
 						double width = previewText.WidthIncludingTrailingWhitespace + 2 * padding;
+
+						if (c.IsCombiningCharacter && previewBounds.Count > 0) // If this is a combining character, use the previous characters bounds
+						{
+							previewBounds.Add((previewBounds[^1].Bounds, c));
+						}
+						else
+						{
+							previewBounds.Add((new Rect(previewLeft + next, lineHeight * i, width, lineHeight), c));
+						}
+
 						if (isMarker)
 						{
 							Rect bounds = new(next, chunkPen.Thickness, width, characterHeight);
@@ -444,17 +458,27 @@ public class PreviewControl : Control
 		);
 	}
 
-	private Chunk PointToChunk(Point currentMousePosition)
+	private Chunk[] PointToChunk(Point currentMousePosition)
 	{
 		int line = (int)(currentMousePosition.Y / lineHeight) + VerticalOffset;
 		int column = (int)((currentMousePosition.X - offsetMargin + HorizontalOffset) / byteWidth);
 
 		if (Bytes.Count / AppSettings.BytesPerRow < line) // Below the last line
-			return null;
+			return [];
 
 		if (column >= AppSettings.BytesPerRow || line * AppSettings.BytesPerRow + column >= Bytes.Count) // Beyond the rightmost column
-			return null;
-
+		{
+			Debug.WriteLine(currentMousePosition);
+			List<Chunk> chunks = [];
+			foreach (var (bounds, chunk) in previewBounds)
+			{
+				if (currentMousePosition.X >= bounds.Left && currentMousePosition.X < bounds.Right && currentMousePosition.Y >= bounds.Top && currentMousePosition.Y < bounds.Bottom)
+				{
+					chunks.Add(chunk);
+				}
+			}
+			return [.. chunks];
+		}
 
 		int byteIndex = line * AppSettings.BytesPerRow + column;
 
@@ -462,7 +486,7 @@ public class PreviewControl : Control
 		{
 			if (byteIndex >= c.Start && byteIndex <= c.End)
 			{
-				return c;
+				return [c];
 			}
 		}
 
