@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Globalization;
 using System.Text;
 
 namespace HexEdit;
@@ -82,15 +83,13 @@ public class Chunk : INotifyPropertyChanged
 
 	public int UnicodeCharacter
 	{
-		get
-		{
-			return field;
-		}
+		get;
 		internal set
 		{
 			Debug.Assert(FileEncoding.ValidUnicodeCharacter(value));
 
 			field = value;
+			IsCombiningCharacter = IsCombiningMark(Char.ConvertFromUtf32(value), 0);
 		}
 	} = -1;
 
@@ -103,6 +102,8 @@ public class Chunk : INotifyPropertyChanged
 			return Start + Length - 1;
 		}
 	}
+
+	public bool IsCombiningCharacter { get; private set; }
 
 	public string PreviewString => Preview.Text;
 
@@ -273,6 +274,14 @@ public class Chunk : INotifyPropertyChanged
 		int i = bytes[0] << 24 | bytes[1] << 16 | bytes[2] << 8 | bytes[3];
 
 		return i;
+	}
+
+	static bool IsCombiningMark(string text, int index)
+	{
+		var category = CharUnicodeInfo.GetUnicodeCategory(text, index);
+		return category == UnicodeCategory.NonSpacingMark
+				|| category == UnicodeCategory.SpacingCombiningMark
+				|| category == UnicodeCategory.EnclosingMark;
 	}
 
 	#endregion

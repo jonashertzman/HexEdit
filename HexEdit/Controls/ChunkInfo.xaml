@@ -16,6 +16,7 @@
 			<TextBlock Text="{Binding SelectedChunk.Type}" Style="{StaticResource StyledTextBlock}" />
 			<TextBlock Text="{Binding SelectedChunk.Description}" Style="{StaticResource StyledTextBlock}" />
 			<TextBlock Text="{Binding SelectedChunk.UnicodeCharacter}" Style="{StaticResource StyledTextBlock}" />
+			<TextBlock Text="{Binding SelectedChunk.IsCombiningCharacter}" Style="{StaticResource StyledTextBlock}" />
 		</StackPanel>
 	</Border>
 </UserControl>

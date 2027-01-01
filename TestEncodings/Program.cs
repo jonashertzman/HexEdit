@@ -34,6 +34,10 @@ internal class Program
 		string combinedText = "Å\u0041\u030A\nå\u0061\u030A";
 		File.WriteAllText(Path.Combine(testsDirectory, "CombinedCharacters.txt"), combinedText, new UnicodeEncoding(true, false));
 
+		string combinedText2 = "Å\u0041\u030A";
+		File.WriteAllText(Path.Combine(testsDirectory, "CombinedCharacters2.txt"), combinedText2, new UnicodeEncoding(true, false));
+
+
 		// Characters that are represented as surrogate pairs in UTF-16
 		string surrogateText = "abc\n𐐷𤭢";
 		File.WriteAllText(Path.Combine(testsDirectory, "SurrogateCharacters.txt"), surrogateText, new UnicodeEncoding(true, false));

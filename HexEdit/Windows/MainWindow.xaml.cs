@@ -309,32 +309,40 @@ public partial class MainWindow : StyledWindow
 	{
 		if (e.SelectedItem != null)
 		{
-			Chunk c = e.SelectedItem;
-
-			if (c != null)
+			if (e.SelectedItem.Length != 1)
 			{
-				ViewModel.SelectedChunk = c;
+				TextBoxChunkInfo.Text = "N/A";
+				ViewModel.SelectedChunk = null;
+			}
+			else
+			{
+				Chunk c = e.SelectedItem[0];
 
-				TextBoxChunkTitle.Text = c.Description;
-
-				if (c.UnicodeCharacter != -1)
+				if (c != null)
 				{
-					TextBoxChunkValue.Text = c.UnicodeCharacter.ToString("X4");
-					TextBoxChunkInfo.Text = "";
+					ViewModel.SelectedChunk = c;
 
-					UnicodeInfo info = await GetCharacterInfo(c.UnicodeCharacter);
-					if (info != null)
+					TextBoxChunkTitle.Text = c.Description;
+
+					if (c.UnicodeCharacter != -1)
 					{
-						TextBoxChunkInfo.Text = $"""
+						TextBoxChunkValue.Text = c.UnicodeCharacter.ToString("X4");
+						TextBoxChunkInfo.Text = "";
+
+						UnicodeInfo info = await GetCharacterInfo(c.UnicodeCharacter);
+						if (info != null)
+						{
+							TextBoxChunkInfo.Text = $"""
 						{info.name}
 						{info.block}
 						{info.generalCategory}
 						{info.script}
 						""";
-					}
-					else
-					{
-						TextBoxChunkInfo.Text = "N/A";
+						}
+						else
+						{
+							TextBoxChunkInfo.Text = "N/A";
+						}
 					}
 				}
 			}
